@@ -12,14 +12,16 @@ const Prices = (() => {
     const j = await r.json().catch(() => null); if (!r.ok || !j) throw new Error(WHY[j?.error_code] || `The Odds API said no (error ${r.status}).`); return j;
   }
   const events = key => call('events', key); // free
-  const ask = (key, id, m) => call(`events/${encodeURIComponent(id)}/odds`, key, `&regions=us&bookmakers=draftkings&oddsFormat=american&markets=${Object.keys(m).join(',')}`);
-  async function odds(key, id) { const out = [await ask(key, id, MARKET)]; try { out.push(await ask(key, id, { ...STEPS, ...MORE })); } catch { try { out.push(await ask(key, id, STEPS)); } catch {} } return out; }
+  const ask = (key, id, m, links) => call(`events/${encodeURIComponent(id)}/odds`, key, `&regions=us&bookmakers=draftkings&oddsFormat=american&markets=${Object.keys(m).join(',')}${links ? '&includeLinks=true&includeSids=true' : ''}`);
+  async function odds(key, id) { let ln = true, a; try { a = await ask(key, id, MARKET, true); } catch (e) { if (!/said no/.test(e.message)) throw e; ln = false; a = await ask(key, id, MARKET); } const out = [a]; try { out.push(await ask(key, id, { ...STEPS, ...MORE }, ln)); } catch { try { out.push(await ask(key, id, STEPS, ln)); } catch {} } return out; }
+  // DraftKings' own id for a bet, used to fill in the slip
+  const betId = o => { let v = ''; try { v = new URL(o.link).searchParams.get('outcomes') || ''; } catch {} v ||= String(o.sid || ''); return /^[\w#-]{4,80}$/.test(v) ? v : null; };
   // find: player name -> ESPN id, or null. Gives { stat+player: { 50: odds for 50+, u: odds for under, uk: the number that under goes with } }.
   function read(pages, find) {
     const px = {}, miss = new Set(); let n = 0;
     for (const j of pages) for (const k of (j.bookmakers || []).find(b => b.key === 'draftkings')?.markets || []) { const t = ALL[k.key]; if (!t) continue; const step = /_alternate$/.test(k.key);
       for (const o of k.outcomes || []) { const a = find(o.description || ''), side = /^(over|yes)$/i.test(o.name) ? 0 : /^under$/i.test(o.name) ? 1 : -1; if (side < 0 || !Number.isFinite(o.price) || Math.abs(o.price) < 100) continue; if (!a) { miss.add(o.description); continue; }
-        const line = t === 'atd' ? .5 : o.point; if (!Number.isFinite(line)) continue; const r = px[t + a] ??= {}, at = Math.floor(line) + (step && Number.isInteger(line) ? 0 : 1); if (!side) { if (r[at] == null) n++; r[at] ??= o.price; } else if (!step) { r.u = o.price; r.uk = at; } } }
+        const line = t === 'atd' ? .5 : o.point; if (!Number.isFinite(line)) continue; const r = px[t + a] ??= {}, at = Math.floor(line) + (step && Number.isInteger(line) ? 0 : 1); if (!side) { if (r[at] == null) { n++; r[at] = o.price; const b = betId(o); if (b) (r.id ??= {})[at] = b; } } else if (!step) { r.u = o.price; r.uk = at; } } }
     return { px, n, miss: miss.size };
   }
   return { events, odds, read, COST, get left() { return left; } };

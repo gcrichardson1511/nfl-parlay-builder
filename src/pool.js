@@ -13,7 +13,7 @@ const Pool = (() => {
       const base = `${x.id}|p|${m}|${p.id}`, sup = (k, side) => q => { const g = s.log || [], y = a => a.filter(n => (n >= k) === !side).length, own = s.own != null && m !== 'atd' ? Props.over(k - .5, s.own, W[m]) : null, o = own == null ? null : side ? 1 - own : own, d = o == null ? 0 : lo(o) - lo(q);
         const f = { proj: o == null ? 0 : d > .02 ? 1 : d < -.02 ? -1 : 0, opp: s.opp == null ? 0 : Math.abs(s.opp - 1) < .03 ? 0 : (s.opp > 1) === !side ? 1 : -1, year: g.length < 3 ? 0 : y(g) / g.length >= q ? 1 : -1, last: g.length < 5 ? 0 : y(g.slice(-5)) / 5 >= q ? 1 : -1 };
         return { f, score: .25 * (f.proj + f.opp + f.year + f.last) + .5 * clamp(d, -1, .4) - (p.q ? .6 : 0) - (s.far ? 1 : 0) }; };
-      for (const k of s.ks || []) add({ key: `${base}|${k}`, base, type: 'p', m, a: p.id, name: p.name, team: p.team, side: 0, k, line: k - .5, odds: s.px?.[k] || null }, i => v[i] > k - .5, sup(k, 0));
+      for (const k of s.ks || []) add({ key: `${base}|${k}`, base, type: 'p', m, a: p.id, name: p.name, team: p.team, side: 0, k, line: k - .5, odds: s.px?.[k] || null, bet: s.px?.id?.[k] || null }, i => v[i] > k - .5, sup(k, 0));
     }
     const gs = (own, side) => q => { const d = lo(side ? 1 - own : own) - lo(q); return { f: { proj: d > .02 ? 1 : d < -.02 ? -1 : 0, opp: 0, year: 0, last: 0 }, score: .5 * clamp(d, -1, .4) + (d > .02 ? .25 : -.25) }; };
     const half = v => Number.isInteger(v) ? v + .5 : v, C = Sim.cdf;

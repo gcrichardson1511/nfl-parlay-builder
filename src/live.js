@@ -12,7 +12,10 @@ const Live = (() => {
       const ou = [line(at('total', 'over', w, 'line')), num(at('total', 'over', w, 'odds')), num(at('total', 'under', w, 'odds'))];
       return { ml: ml.every(Boolean) ? ml : null, sp: sp[0] != null && sp[1] && sp[2] ? sp : null, ou: ou[0] && ou[1] && ou[2] ? ou : null };
     };
-    return { q: pick('close'), open: pick('open'), book: o.provider?.name || '' };
+    // ESPN links to DraftKings' own page for the game, with a bet id for each main line
+    const dk = h => { try { const u = new URL(new URL(h).searchParams.get('preurl') || h), m = u.hostname === 'sportsbook.draftkings.com' && /^\/event\/(\d+)$/.exec(u.pathname); return m ? { ev: m[1], id: u.searchParams.get('outcomes') || '' } : null; } catch { return null; } }, ids = {}; let ev = dk(o.link?.href)?.ev || null;
+    for (const [k, m, s] of [['ml0', 'moneyline', 'home'], ['ml1', 'moneyline', 'away'], ['sp0', 'pointSpread', 'home'], ['sp1', 'pointSpread', 'away'], ['ou0', 'total', 'over'], ['ou1', 'total', 'under']]) { const x = dk(o[m]?.[s]?.close?.link?.href); if (x) { ev ||= x.ev; if (x.id) ids[k] = x.id; } }
+    return { dk: ev ? { ev, ids } : null, q: pick('close'), open: pick('open'), book: o.provider?.name || '' };
   }
   const look = t => ({ id: String(t.id ?? ''), c: /^[0-9a-f]{6}$/i.test(t.color) ? '#' + t.color : '', c2: /^[0-9a-f]{6}$/i.test(t.alternateColor) ? '#' + t.alternateColor : '', logo: /^https:\/\/a\.espncdn\.com\/[\w./-]+$/.test(t.logo) ? t.logo : '' });
   function board(j) {
