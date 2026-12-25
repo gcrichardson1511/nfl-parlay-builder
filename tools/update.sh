@@ -15,6 +15,8 @@ CORE=https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events
 python3 -c "import pandas as pd;g=pd.read_csv('$W/data/games.csv',low_memory=False);[print(int(e)) for e in g[(g.season==2026)&g.home_score.notna()].espn]" | while read -r e; do [ -s "$W/props/lines/$e.json" ] || echo "$W/props/lines/$e.json $CORE/$e/competitions/$e/odds/100/propBets?limit=1000"; done | xargs -r -P 6 -n 2 bash -c 'get "$0" "$1" || true'
 python3 -W ignore props.py > "$W/props.txt" & python3 -W ignore walk.py; wait
 for t in 200 300 600 1000; do node backtest.js "$W/walk.json" $t > "$W/bt_$t.json" & done; wait
+# how stats move together, then the app's own picker graded on this season's finished games
+python3 -W ignore links.py --fresh > "$W/links.txt"; ./check-sgp.sh "$W/season.json" > "$W/sgp.txt"
 python3 -W ignore snapshot.py > "$W/snapshot.txt"
 get "$W/live/board.json" "$B/scoreboard"
 read -r Y N < <(node -e "const j=JSON.parse(require('fs').readFileSync('$W/live/board.json'));console.log(j.season.year,Math.min(18,j.week.number+1))")

@@ -1,14 +1,19 @@
 # NFL Parlay Builder
 
-Pick your games and a payout, tap **Generate parlays**, and choose from a few different parlays. Each one shows its chance to hit and the reasons behind every leg.
+Pick a game, a payout and how much risk you want. The app builds three parlays from DraftKings' "pick your number" bets, like 50+ receiving yards, and shows the stats behind every leg. You can change any number, swap a leg, or build your own.
 
-It's for pretend money. It never places a bet. On past seasons, its "Best value" parlays lost money on average, and the yardage props were a coin flip. The "Does it work?" tab shows the results.
+Open it here: https://gcrichardson1511.github.io/nfl-parlay-builder/
+
+It never places a bet. You can save practice bets, and they grade themselves after the games.
 
 ## How it works
 
-- Schedule, odds, injuries and scores load live from ESPN, with lines from DraftKings.
-- Prop lines come from the same place, but without prices. You can type prices in, or add your own key from The Odds API. The key stays in your browser. Don't put it in this repo.
-- Team and player stats are saved in the app. They come from nflverse and need a refresh each week.
+- Games, lines, number steps, injuries, scores and logos load live from ESPN, with lines from DraftKings.
+- The free feed has no prices for player numbers, so those are guesses marked "about". Type what DraftKings really pays, or add your own key from The Odds API. The key stays in your browser. Don't put it in this repo.
+- Each game gets played out 9,600 times in your browser. Stats that move together, like a quarterback's yards and a receiver's yards, move together there too. That's how it gets the chance for a same game parlay.
+- Each player's average is set so it agrees with DraftKings' main line. Season stats, recent games, matchups and our own projection pick between legs.
+
+The "How it does" tab shows how the picks did on this season's finished games.
 
 ## Refresh the stats
 
@@ -18,6 +23,8 @@ You need Python 3 with pandas and scipy, Node, and curl.
 tools/update.sh
 ```
 
-This downloads the newest stats, retests the model on past seasons and rebuilds `index.html`. Commit the changes and the site updates itself.
+It takes about a minute with the old seasons already saved. It downloads the newest stats, grades the app again and rebuilds `index.html`. Commit the changes and the site updates itself.
+
+This is a personal project. It isn't connected to the NFL, its teams, ESPN or DraftKings.
 
 If betting stops being fun, call or text 1-800-GAMBLER. It's free and private.

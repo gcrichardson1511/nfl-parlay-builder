@@ -60,15 +60,16 @@ def fit(tr):
     w=1/np.sqrt(tr.e.values+tr.e.mean()*.25);A=X(tr)*w[:,None];return np.linalg.solve(A.T@A+1e-6*np.eye(5),A.T@(tr.y.values*w))
 from scipy.stats import nbinom,poisson
 YARDS=('py','ry','rcy')
+SHAPE=YARDS+('pa','pc','ra') # big counts follow the shape of past results too, since players sometimes leave early
 Q=np.r_[0,np.linspace(.02,.98,33),1]
 def spread(tr,mu,m):
-    if m in YARDS:
+    if m in SHAPE:
         b=np.quantile(mu,[1/3,2/3]);k=np.searchsorted(b,mu);r=tr.y.values/mu
         return dict(cut=[float(x) for x in b],q=[[float(v) for v in np.quantile(r[k==i],Q)] for i in range(3)])
     phi=float((((tr.y.values-mu)**2).sum()-mu.sum())/(mu**2).sum());return dict(phi=max(phi,1e-4))
 def over(line,mu,s,m):
     line=np.asarray(line,float);mu=np.asarray(mu,float)
-    if m in YARDS:
+    if m in SHAPE:
         k=np.searchsorted(s['cut'],mu);qs=np.array(s['q'])
         return np.array([1-np.interp(l/u,qs[i],Q) for l,u,i in zip(line,mu,k)])
     n=1/s['phi'];return nbinom.sf(np.floor(line),n,n/(n+mu))
