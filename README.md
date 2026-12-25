@@ -9,7 +9,7 @@ It never places a bet. You can save practice bets, and they grade themselves aft
 ## How it works
 
 - Games, lines, number steps, injuries, scores and logos load live from ESPN, with lines from DraftKings.
-- The free feed has no prices for player numbers, so those are guesses marked "about". Type what DraftKings really pays, or add your own key from The Odds API. The key stays in your browser. Don't put it in this repo.
+- The free feed has no prices for player numbers, so those are guesses marked "about". Type what DraftKings really pays and the app learns from it. You can also add your own key from The Odds API. The key stays in your browser. Don't put it in this repo.
 - Each game gets played out 9,600 times in your browser. Stats that move together, like a quarterback's yards and a receiver's yards, move together there too. That's how it gets the chance for a same game parlay.
 - Each player's average is set so it agrees with DraftKings' main line. Season stats, recent games, matchups and our own projection pick between legs.
 

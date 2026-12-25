@@ -14,6 +14,8 @@ const Props = (() => {
   }
   // One entry per player with an average for each stat, set so the chance of beating DraftKings' own line comes out right.
   // rows: from Live.props, with real prices mixed in when we have them. c: the game facts from Facts.game.
+  // Chance of beating the main line. Yards lines sit near 50/50. For whole numbers like 4.5 catches DraftKings moves the price instead, and our projection shows which way.
+  const atLine = (R, m, line, own) => { const k = R.k[m]; return YARDS.has(m) ? .5 : sig(k.a + k.b * (lo(over(line, own, R.w[m])) - k.c)); };
   const steps = (ks, px = {}) => [...new Set([...ks, ...Object.keys(px).filter(k => +k > 0).map(Number)])].sort((x, y) => x - y);
   function sheet(R, rows, g, c, inj, real = {}) {
     const by = new Map(), out = []; for (const r of rows) { if (!by.has(r.a)) by.set(r.a, []); by.get(r.a).push(r); }
@@ -25,7 +27,7 @@ const Props = (() => {
         if (e[m] == null || !R.w[m]) continue; const r = rs.find(x => x.m === m), px = real[m + a] || {}, line = m === 'atd' ? .5 : px.uk ? px.uk - .5 : r?.line ?? null, opp = R.opp[foe]?.[m + pos] ?? 1, w = R.w[m], b = w.b;
         const own = Math.max(.02, b[0] + e[m] * (b[1] + b[2] * (opp - 1) + b[3] * (tt / 22.5 - 1) + b[4] * sp / 10)); let mu = own, raw = null;
         if (m === 'atd') { const r0 = lo(over(.5, own, w)), f = w.fix; raw = sig(f[0] + f[1] * r0 + f[2] * Math.max(0, r0 + .8)); const mkt = px[1] ? Math.min(.97, 1 / Engine.dec(px[1]) / 1.15) : null; mu = Sim.solve(.5, mkt == null ? raw : near(mkt, .25 * (lo(raw) - lo(mkt))), w, own); }
-        else if (line != null) { const k = Math.floor(line) + 1, fair = px[k] && px.u && px.uk === k ? Engine.devig(Engine.dec(px[k]), Engine.dec(px.u)) : YARDS.has(m) ? .5 : sig(R.k[m].a); mu = Sim.solve(line, fair, w, own); }
+        else if (line != null) { const k = Math.floor(line) + 1, fair = px[k] && px.u && px.uk === k ? Engine.devig(Engine.dec(px[k]), Engine.dec(px.u))  : atLine(R, m, line, own); mu = Sim.solve(line, fair, w, own); }
         st[m] = { mu, own, opp, line, ks: r ? steps(r.ks, px) : [], log: log[m] || [], px, far: m !== 'atd' && line != null && (YARDS.has(m) || line >= 2) && (own / line > 1.6 || own / line < .6) };
       }
       for (const r of rs) if (SUM[r.m]) { const [x, y] = SUM[r.m].map(k => st[k]); if (x && y) st[r.m] = { mu: null, own: null, sum: x.own + y.own, opp: null, line: r.line, ks: steps(r.ks, real[r.m + a]), log: x.log.map((v, i) => v + (y.log[i] ?? 0)), px: real[r.m + a] || {} }; }
@@ -33,6 +35,6 @@ const Props = (() => {
     }
     return out;
   }
-  return { sheet, over, INFO, YARDS, SUM };
+  return { sheet, over, atLine, INFO, YARDS, SUM };
 })();
 if (typeof module !== 'undefined') module.exports = Props;

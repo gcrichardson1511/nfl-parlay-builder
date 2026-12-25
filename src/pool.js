@@ -1,6 +1,8 @@
 // Every bet in a game with its chance, and the picker that builds a parlay from them.
 const Pool = (() => {
   // DraftKings' cut, guessed: a 50% bet priced near -115. Used only where we have no real price.
+  // SAME: the extra cut on same game parlays, which grows with the payout. It starts at a guess and learns from prices people type in.
+  let SAME = .89;
   const CUT = .9, SUM = Props.SUM, lo = p => { p = Math.max(.03, Math.min(.97, p)); return Math.log(p / (1 - p)); }, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   // x: { id, m, t, statM, statT, ps: [{ id, name, pos, team, home, q, st: { stat: { mu, own, opp, line, ks, log, far, px } } }], legs, tt: { h, a } }
   function make(x, W, L) {
@@ -30,16 +32,16 @@ const Pool = (() => {
   }
   // Chance and payout for a set of bets. Same game legs are checked against the same played-out games.
   function rate(ls) {
-    const g = new Map(); let p = 1, imp = 1, link = 1; for (const l of ls) { imp *= l.imp; const e = g.get(l.game); if (e) { e.b = Sim.and(e.b, l.b); e.q *= l.p; e.n++; } else g.set(l.game, { b: l.b, q: l.p, n: 1 }); }
-    for (const e of g.values()) { const c = e.n > 1 ? Sim.count(e.b) / Sim.N : e.q; p *= c; link *= e.q ? c / e.q : 1; }
-    imp = clamp(imp * link, p, .99); return { p, imp, d: imp > 0 ? 1 / imp : Infinity, link };
+    const g = new Map(); let p = 1, imp = 1, link = 1, raw = 1; for (const l of ls) { const e = g.get(l.game); if (e) { e.b = Sim.and(e.b, l.b); e.q *= l.p; e.i *= l.imp; e.m = Math.min(e.m, l.imp); e.n++; } else g.set(l.game, { b: l.b, q: l.p, i: l.imp, m: l.imp, n: 1 }); }
+    for (const e of g.values()) { const c = e.n > 1 ? Sim.count(e.b) / Sim.N : e.q; const k = e.q ? c / e.q : 1, x = e.n > 1 ? clamp(e.i * k, c, e.m) : e.i; p *= c; link *= k; raw *= x; imp *= e.n > 1 ? Math.min(x ** SAME, .985 * e.m) : x; }
+    imp = clamp(imp, p, .99); return { p, imp, raw, d: p > 0 ? 1 / imp : Infinity, link };
   }
   const STYLE = { safer: { leg: .74, min: 3, max: 9, lo: .62, hi: .95 }, balanced: { leg: .6, min: 3, max: 6, lo: .42, hi: .82 }, long: { leg: .36, min: 2, max: 4, lo: .08, hi: .62 } };
   const kind = l => l.type === 'p' ? (l.m === 'atd' ? 'td' : 'yds') : 'game', who = l => l.type === 'p' ? l.game + l.a : l.game + (l.type === 'ml' || l.type === 'sp' ? 'side' : 'pts');
   // Up to three different parlays near the payout. seen: how often each pick has been shown already.
   function build(pools, { target, style, inc, keep = [], seen = new Map(), out = 3, tries = 140, seed = 3 }) {
-    let s = seed; const R = () => (s = s * 16807 % 2147483647) / 2147483647, T = 1 + target / 100, st = STYLE[style], n = Math.max(keep.length + 1, clamp(Math.round(Math.log(1 / T) / (CUT * Math.log(st.leg))), st.min, st.max)), k0 = keep.length ? rate(keep) : { imp: 1 };
-    const each = clamp((1 / T / k0.imp) ** (1 / (n - keep.length) / CUT), .12, .92), all = pools.flatMap(p => [...p.legs.values()]), find = new Map(all.map(l => [l.key, l])), used = new Set(keep.map(who));
+    let s = seed; const R = () => (s = s * 16807 % 2147483647) / 2147483647, T = 1 + target / 100, need = T ** (-1 / (pools.length < 2 ? SAME : 1)), st = STYLE[style], n = Math.max(keep.length + 1, clamp(Math.round(Math.log(need) / (CUT * Math.log(st.leg))), st.min, st.max)), k0 = keep.length ? rate(keep) : { raw: 1 };
+    const each = clamp((need / k0.raw) ** (1 / (n - keep.length) / CUT), .12, .92), all = pools.flatMap(p => [...p.legs.values()]), find = new Map(all.map(l => [l.key, l])), used = new Set(keep.map(who));
     const val = l => l.score - .7 * (seen.get(l.base) || 0); let pool = []; for (const w of [.1, .16, .24, .4]) { pool = all.filter(l => inc[kind(l)] && !used.has(who(l)) && Math.abs(l.p - each) < w && l.p > st.lo && l.p < st.hi); if (new Set(pool.map(who)).size >= n + 3) break; }
     if (!pool.length) return []; const wt = pool.map(l => Math.exp(1.6 * val(l))), tot = wt.reduce((a, b) => a + b, 0), res = [];
     for (let t = 0; t < tries; t++) {
@@ -55,9 +57,12 @@ const Pool = (() => {
   }
   // Legs that would fit well with what's already picked
   function suggest(pools, ls, inc, out = 3) {
-    const u = new Set(ls.map(who)), gs = new Set(ls.map(l => l.game)), now = rate(ls), c = []; for (const p of pools) if (gs.has(p.id)) for (const l of p.legs.values()) if (inc[kind(l)] && !u.has(who(l)) && l.p > .6 && l.p < .88 && l.score > 0 && !l.side) c.push(l);
+    const u = new Set(ls.map(who)), gs = new Set(ls.map(l => l.game)), now = rate(ls), c = []; for (const p of pools) if (gs.has(p.id)) for (const l of p.legs.values()) if (inc[kind(l)] && !u.has(who(l)) && l.p > .55 && l.p < .9 && l.score > -.6 && !l.side) c.push(l);
     c.sort((a, b) => b.score - a.score); const r = c.slice(0, 60).map(l => { const z = rate([...ls, l]); return { l, z, v: l.score + .8 * Math.log(z.p / now.p / l.p) }; }).sort((a, b) => b.v - a.v), seen = new Set(), o = []; for (const x of r) { if (seen.has(who(x.l))) continue; seen.add(who(x.l)); o.push(x); if (o.length === out) break; } return o;
   }
-  return { make, rate, build, suggest, kind, who, STYLE, SUM };
+  // seen: [our guess before the extra cut, what DraftKings really implied]. The starting guess counts as one price.
+  function learn(seen) { let a = .89 * 4, b = 4; for (const [x, y] of seen) { const u = Math.log(x), v = Math.log(y); if (u < -.3 && v < 0) { a += u * v; b += u * u; } } SAME = clamp(a / b, .65, 1.02); return SAME; }
+  const chance = (T, one) => T ** (-1 / (CUT * (one ? SAME : 1)));
+  return { make, rate, build, suggest, learn, chance, kind, who, STYLE, SUM };
 })();
 if (typeof module !== 'undefined') module.exports = Pool;
