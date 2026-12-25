@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NFL Parlay Builder</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@600;800&family=Sofia+Sans:wght@400;600;700&display=swap">
+<style>/*CSS*/</style></head><body>
+<header><div class="top"><h1>NFL Parlay Builder</h1><nav><button data-v="build" class="on">Build</button><button data-v="bets">Pretend bets</button><button data-v="proof">Does it work?</button></nav></div>
+<p id="status" role="status">Loading the latest odds…</p></header>
+<main>
+<section id="build"><div class="board"><div class="bar"><div class="wk"><button id="prev" aria-label="Previous week">‹</button><h2 id="wk"></h2><button id="next" aria-label="Next week">›</button></div><div><button id="all" class="txt">All games</button><button id="none" class="txt">No games</button></div></div>
+<p class="hint">Check the games you want. Tap a price to lock that pick in. Open "Player props" under any game for passing, rushing, receiving and touchdown bets.</p><details id="keybox" class="why"><summary>Real DraftKings prop prices</summary><div id="keyin"></div></details><div id="games"></div></div>
+<aside id="slip"><fieldset><legend>Payout you want</legend><div class="chips" id="targets"></div><label class="cus">Or type one: +<input id="custom" inputmode="numeric" maxlength="5"></label></fieldset>
+<div class="two"><fieldset><legend>Bet types</legend><div class="chips" id="types"></div></fieldset></div>
+<button class="go" id="gen">Generate parlays</button><div id="out" aria-live="polite"></div></aside></section>
+<section id="bets" hidden></section><section id="proof" hidden></section>
+</main>
+<footer><p>Pretend money first. This app never places a bet. If betting stops being fun, call or text 1-800-GAMBLER. It's free and private.</p><p>Odds, props, injuries, scores: ESPN, with lines from DraftKings. Past games and team stats: nflverse. Wind: Open-Meteo. Prop prices: The Odds API, if you add a key. <span id="made"></span></p></footer>
+<script>const LINK=/*LINK*/false;const MODEL=/*MODEL*/;const PROPS=/*PROPS*/;const SAVED=/*SAVED*/;</script>
+<script>/*ENGINE*/</script><script>/*LIVE*/</script><script>/*FACTS*/</script><script>/*PROPJS*/</script><script>/*PRICES*/</script><script>/*APP*/</script></body></html>

@@ -1,0 +1,10 @@
+// Puts everything into one file. Usage: node tools/build.js <folder with ESPN replies> [file for the link version]
+const fs = require('fs'), path = require('path'), R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), Live = require('../src/live.js');
+const dir = process.argv[2], J = f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+const now = J('board.json'), next = J('next.json');
+const saved = { at: fs.statSync(path.join(dir, 'board.json')).mtime.toISOString(), week: { type: now.season.type, week: now.week.number }, weeks: Live.weeks(now), board: [...Live.board(now), ...Live.board(next)], inj: Live.injuries(J('injuries.json')), clinch: Live.clinch(J('standings.json')), props: {} };
+for (const g of saved.board) { const f = [1, 2].map(n => `props/${g.id}_${n}.json`).filter(f => fs.existsSync(path.join(dir, f))); if (g.state === 'pre' && f.length) saved.props[g.id] = Live.props(...f.map(J)); }
+const safe = s => s.replace(/</g, '\\u003c');
+const parts = { '/*CSS*/': R('src/style.css'), '/*MODEL*/': safe(R('data/model.json')), '/*PROPS*/': safe(R('data/props.json')), '/*PROPJS*/': R('src/props.js'), '/*PRICES*/': R('src/prices.js'), '/*SAVED*/': safe(JSON.stringify(saved)), '/*ENGINE*/': R('src/engine.js'), '/*LIVE*/': R('src/live.js'), '/*FACTS*/': R('src/facts.js'), '/*APP*/': R('src/app.js') };
+let h = R('src/page.html'); for (const k in parts) h = h.replace(k, () => parts[k]);
+fs.writeFileSync(path.join(__dirname, '..', 'index.html'), h); if (process.argv[3]) fs.writeFileSync(process.argv[3], h.replace('/*LINK*/false', 'true').replace('</title>', '</title>\n<meta name="claude:search" content="An NFL parlay builder. You pick games and a payout, tap Generate parlays, and choose from several parlays with DraftKings lines, player props, the chance to hit, and the reasons for each leg. It uses saved odds and pretend money. Pink and navy sports page. Also called a betting slip builder or odds tool.">')); console.log('built', (h.length / 1024).toFixed(0) + ' KB', saved.board.length, 'games,', saved.inj.length, 'injuries,', Object.values(saved.props).flat().length, 'props');
