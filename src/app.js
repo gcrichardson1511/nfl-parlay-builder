@@ -67,9 +67,11 @@ const when = d => new Date(d).toLocaleString([], { weekday: 'short', hour: 'nume
 const what = l => l.m === 'atd' ? (l.k > 1 ? `${l.k}+ touchdowns` : 'to score a touchdown') : `${l.k}+ ${Props.INFO[l.m][0]}`, parts = (l, g) => l.type === 'p' ? [l.name, what(l)] : l.type === 'ml' ? [nm(T(l, g)), 'to win'] : l.type === 'sp' ? [nm(T(l, g)), `${l.line === 0 ? 'even' : sg(l.line)} spread`] : l.type === 'tt' ? [nm(T(l, g)), `over ${l.line} team points`] : [`${nm(g.a)} at ${nm(g.h)}`, `${l.side ? 'under' : 'over'} ${l.line} total points`];
 const label = (l, g) => parts(l, g).join(' '), rungName = l => l.type === 'p' ? (l.m === 'atd' ? `${l.k}+ TD` : l.k + '+') : l.type === 'ml' ? 'Win' : l.type === 'sp' ? (l.line === 0 ? 'Even' : sg(l.line)) : String(l.line);
 const teamOf = (l, g) => l.type === 'p' ? l.team : l.type === 'ou' ? null : T(l, g), listed = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1), pct = p => p > .995 ? '99%' : p < .1 ? pc(p) : pc(p, 0), one_in = p => { const n = 1 / p; return `1 in ${n < 10 ? +n.toFixed(1) : Math.round(n)}`; }, ab = o => (o.est ? 'about ' : '') + sg(o.odds);
+// ESPN's small copies, since a few of the full logos are huge
+const small = u => u.replace(/^(https:\/\/a\.espncdn\.com)(\/i\/.+)$/, '$1/combiner/i?img=$2&h=80&w=80');
 function logo(t, big) {
   const x = COLORS[t] || {}, c = x.c || '#52607a', n = parseInt(c.slice(1), 16), lum = (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255;
-  return `<span class="lg ${big ? 'big' : ''}" style="--c:${c};--tc:${lum > .6 ? '#0a1320' : '#fff'}"><b>${esc(t === 'LA' ? 'LAR' : t)}</b>${x.logo && !badLogo.has(t) ? `<picture data-lg="${esc(t)}"><source media="(prefers-color-scheme:dark)" srcset="${esc(x.logo.replace('/500/', '/500-dark/'))}"><img src="${esc(x.logo)}" alt=""></picture>` : ''}</span>`;
+  return `<span class="lg ${big ? 'big' : ''}" style="--c:${c};--tc:${lum > .6 ? '#0a1320' : '#fff'}"><b>${esc(t === 'LA' ? 'LAR' : t)}</b>${x.logo && !badLogo.has(t) ? `<picture data-lg="${esc(t)}"><source media="(prefers-color-scheme:dark)" srcset="${esc(small(x.logo.replace('/500/', '/500-dark/')))}"><img src="${esc(small(x.logo))}" alt=""></picture>` : ''}</span>`;
 }
 const badLogo = new Set(); document.addEventListener('error', e => { const p = e.target.closest?.('picture[data-lg]'); if (p) { badLogo.add(p.dataset.lg); document.querySelectorAll(`picture[data-lg="${p.dataset.lg}"]`).forEach(x => x.remove()); } }, true);
 
