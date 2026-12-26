@@ -16,7 +16,7 @@ python3 -c "import pandas as pd;g=pd.read_csv('$W/data/games.csv',low_memory=Fal
 python3 -W ignore props.py > "$W/props.txt" & python3 -W ignore walk.py; wait
 for t in 200 300 600 1000; do node backtest.js "$W/walk.json" $t > "$W/bt_$t.json" & done; wait
 # how stats move together, then the app's own picker graded on this season's finished games
-python3 -W ignore links.py --fresh > "$W/links.txt"; ./check-sgp.sh "$W/season.json" > "$W/sgp.txt"
+python3 -W ignore links.py --fresh > "$W/links.txt"; node td.js "$W/season.json"; ./check-sgp.sh "$W/season.json" > "$W/sgp.txt"; node check-price.js write | tail -2
 python3 -W ignore snapshot.py > "$W/snapshot.txt"
 get "$W/live/board.json" "$B/scoreboard"
 read -r Y N < <(node -e "const j=JSON.parse(require('fs').readFileSync('$W/live/board.json'));console.log(j.season.year,Math.min(18,j.week.number+1))")

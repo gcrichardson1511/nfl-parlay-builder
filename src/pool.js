@@ -1,8 +1,8 @@
 // Every bet in a game with its chance, and the picker that builds a parlay from them.
 const Pool = (() => {
   // DraftKings' cut, guessed: a 50% bet priced near -115. Used only where we have no real price.
-  // SAME: the extra cut on same game parlays, which grows with the payout. It starts at a guess and learns from prices people type in.
-  let SAME = .89;
+  // SAME: the extra cut on same game parlays, which grows with the payout. It starts from 34 published DraftKings parlays (tools/check-price.js) and learns from prices people type in.
+  let SAME = .95;
   const CUT = .9, SUM = Props.SUM, lo = p => { p = Math.max(.03, Math.min(.97, p)); return Math.log(p / (1 - p)); }, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   // x: { id, m, t, statM, statT, ps: [{ id, name, pos, team, home, q, st: { stat: { mu, own, opp, line, ks, log, far, px } } }], legs, tt: { h, a } }
   function make(x, W, L) {
@@ -31,9 +31,10 @@ const Pool = (() => {
     return { id: x.id, legs, by, fit: S.keep };
   }
   // Chance and payout for a set of bets. Same game legs are checked against the same played-out games.
+  // DraftKings charges more for legs that go together, but doesn't pay more for legs that fight each other, so the price never uses a link under 1.
   function rate(ls) {
     const g = new Map(); let p = 1, imp = 1, link = 1, raw = 1; for (const l of ls) { const e = g.get(l.game); if (e) { e.b = Sim.and(e.b, l.b); e.q *= l.p; e.i *= l.imp; e.m = Math.min(e.m, l.imp); e.n++; } else g.set(l.game, { b: l.b, q: l.p, i: l.imp, m: l.imp, n: 1 }); }
-    for (const e of g.values()) { const c = e.n > 1 ? Sim.count(e.b) / Sim.N : e.q; const k = e.q ? c / e.q : 1, x = e.n > 1 ? clamp(e.i * k, c, e.m) : e.i; p *= c; link *= k; raw *= x; imp *= e.n > 1 ? Math.min(x ** SAME, .985 * e.m) : x; }
+    for (const e of g.values()) { const c = e.n > 1 ? Sim.count(e.b) / Sim.N : e.q; const k = e.q ? c / e.q : 1, x = e.n > 1 ? clamp(e.i * Math.max(1, k), c, e.m) : e.i; p *= c; link *= k; raw *= x; imp *= e.n > 1 ? Math.min(x ** SAME, .985 * e.m) : x; }
     imp = clamp(imp, p, .99); return { p, imp, raw, d: p > 0 ? 1 / imp : Infinity, link };
   }
   const STYLE = { safer: { leg: .74, min: 3, max: 9, lo: .62, hi: .95 }, balanced: { leg: .6, min: 3, max: 6, lo: .42, hi: .82 }, long: { leg: .36, min: 2, max: 4, lo: .08, hi: .62 } };
@@ -60,8 +61,8 @@ const Pool = (() => {
     const u = new Set(ls.map(who)), gs = new Set(ls.map(l => l.game)), now = rate(ls), c = []; for (const p of pools) if (gs.has(p.id)) for (const l of p.legs.values()) if (inc[kind(l)] && !u.has(who(l)) && l.p > .55 && l.p < .9 && l.score > -.6 && !l.side) c.push(l);
     c.sort((a, b) => b.score - a.score); const r = c.slice(0, 60).map(l => { const z = rate([...ls, l]); return { l, z, v: l.score + .8 * Math.log(z.p / now.p / l.p) }; }).sort((a, b) => b.v - a.v), seen = new Set(), o = []; for (const x of r) { if (seen.has(who(x.l))) continue; seen.add(who(x.l)); o.push(x); if (o.length === out) break; } return o;
   }
-  // seen: [our guess before the extra cut, what DraftKings really implied]. The starting guess counts as one price.
-  function learn(seen) { let a = .89 * 4, b = 4; for (const [x, y] of seen) { const u = Math.log(x), v = Math.log(y); if (u < -.3 && v < 0) { a += u * v; b += u * u; } } SAME = clamp(a / b, .65, 1.02); return SAME; }
+  // seen: [our guess before the extra cut, what DraftKings really implied]. The starting guess counts as about two and a half prices.
+  function learn(seen) { let a = .95 * 10, b = 10; for (const [x, y] of seen) { const u = Math.log(x), v = Math.log(y); if (u < -.3 && v < 0) { a += u * v; b += u * u; } } SAME = clamp(a / b, .65, 1.02); return SAME; }
   const chance = (T, one) => T ** (-1 / (CUT * (one ? SAME : 1)));
   return { make, rate, build, suggest, learn, chance, kind, who, STYLE, SUM };
 })();
